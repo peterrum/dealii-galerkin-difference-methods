@@ -154,7 +154,8 @@ parse_parameters(int              argc,
                  Parameters<dim> &params,
                  MyParameters    &my_params)
 {
-  double       scale             = 1.0;
+  double       scale_m           = 1.0;
+  double       scale_a           = 1.0;
   unsigned int fe_degree         = 5;
   unsigned int n_subdivisions_1D = 100;
 
@@ -167,7 +168,8 @@ parse_parameters(int              argc,
 
       if (label == "--disable_ghost_penalty")
         {
-          scale = 0.0;
+          scale_m = 0.0;
+          scale_a = 0.0;
           i += 1;
         }
       else if (label == "--compute_kappa_m")
@@ -224,6 +226,26 @@ parse_parameters(int              argc,
           my_params.rescale_matrix = true;
           i += 1;
         }
+      else if (label == "--alpha")
+        {
+          alpha = std::atof(argv[i + 1]);
+          i += 2;
+        }
+      else if (label == "--scaling")
+        {
+          scale_m = scale_a = std::atof(argv[i + 1]);
+          i += 2;
+        }
+      else if (label == "--scaling_a")
+        {
+          scale_a = std::atof(argv[i + 1]);
+          i += 2;
+        }
+      else if (label == "--scaling_m")
+        {
+          scale_m = std::atof(argv[i + 1]);
+          i += 2;
+        }
       else
         {
           AssertThrow(false, ExcNotImplemented());
@@ -245,7 +267,7 @@ parse_parameters(int              argc,
       params.geometry_right    = +1.0;
 
       // mass matrix
-      params.ghost_parameter_M = 0.5 * scale;
+      params.ghost_parameter_M = 0.5 * scale_m;
 
       // stiffness matrix
       params.ghost_parameter_A = 0.5;
@@ -288,10 +310,10 @@ parse_parameters(int              argc,
       params.geometry_right = +1.0;
 
       // mass matrix
-      params.ghost_parameter_M = 0.5 * scale;
+      params.ghost_parameter_M = 0.5 * scale_m;
 
       // stiffness matrix
-      params.ghost_parameter_A = 0.5 * scale;
+      params.ghost_parameter_A = 0.5 * scale_a;
 
       // time stepping
       params.start_t   = 0.0;
