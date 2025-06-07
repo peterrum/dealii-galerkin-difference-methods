@@ -314,8 +314,10 @@ test(const std::string simulation_name, ConvergenceTable &table)
       params.exact_solution =
         std::make_shared<ScalarFunctionFromFunctionObject<dim>>(
           [](const auto t, const auto &p) {
-            const double r = std::sqrt(p[0] * p[0] + p[1] * p[1]);
-            const double d = std::atan2(p[1], p[0]);
+            const double r  = std::sqrt(p[0] * p[0] + p[1] * p[1]);
+            const double d  = std::atan2(p[1], p[0]);
+            const double c  = 0.2;
+            const double c2 = c * c;
 
             const Point<dim> pp(r * std::sin(d - t), r * std::cos(d - t));
 
@@ -329,10 +331,9 @@ test(const std::string simulation_name, ConvergenceTable &table)
                 const double x0 = r0 * std::cos(d0);
                 const double y0 = r0 * std::sin(d0);
 
-                // temp += std::exp(-4 * pp.distance(Point<dim>(x0, y0)));
-                temp += std::exp(
-                  -4.0 * std::sqrt(std::pow(r * std::sin(d - t) - x0, 2.0) +
-                                   std::pow(r * std::cos(d - t) - y0, 2.0)));
+                temp += std::exp((-std::pow(r * std::sin(d - t) - x0, 2.0) / 2 -
+                                  std::pow(r * std::cos(d - t) - y0, 2.0) / 2) /
+                                 c2);
               }
 
             return temp;
@@ -341,8 +342,10 @@ test(const std::string simulation_name, ConvergenceTable &table)
       params.exact_solution_der =
         std::make_shared<ScalarFunctionFromFunctionObject<dim>>(
           [](const auto t, const auto &p) {
-            const double r = std::sqrt(p[0] * p[0] + p[1] * p[1]);
-            const double d = std::atan2(p[1], p[0]);
+            const double r  = std::sqrt(p[0] * p[0] + p[1] * p[1]);
+            const double d  = std::atan2(p[1], p[0]);
+            const double c  = 0.2;
+            const double c2 = c * c;
 
             const Point<dim> pp(r * std::sin(d - t), r * std::cos(d - t));
 
@@ -356,14 +359,12 @@ test(const std::string simulation_name, ConvergenceTable &table)
                 const double x0 = r0 * std::cos(d0);
                 const double y0 = r0 * std::sin(d0);
 
-                temp +=
-                  -4 *
-                  (-r * (r * std::sin(d - t) - x0) * std::cos(d - t) +
-                   r * (r * std::cos(d - t) - y0) * std::sin(d - t)) *
-                  std::exp(-4 * sqrt(std::pow(r * std::sin(d - t) - x0, 2.0) +
-                                     std::pow(r * std::cos(d - t) - y0, 2.0))) /
-                  std::sqrt(std::pow(r * std::sin(d - t) - x0, 2.0) +
-                            std::pow(r * std::cos(d - t) - y0, 2.0));
+                temp += (r * (r * std::sin(d - t) - x0) * std::cos(d - t) -
+                         r * (r * std::cos(d - t) - y0) * std::sin(d - t)) *
+                        std::exp((-std::pow(r * std::sin(d - t) - x0, 2.0) / 2 -
+                                  std::pow(r * std::cos(d - t) - y0, 2.0) / 2) /
+                                 c2) /
+                        c2;
               }
 
             return temp;

@@ -17,6 +17,7 @@ def main():
         d = sym.Symbol('d')
         r = sym.Symbol('r')
         t = sym.Symbol('t')
+        c2 = sym.Symbol('c2')
 
         x0 = sym.Symbol('x0')
         y0 = sym.Symbol('y0')
@@ -26,8 +27,8 @@ def main():
     x1 = sym.sin(d1) * r
     y1 = sym.cos(d1) * r
 
-    distance = sym.sqrt((x1-x0)**2+(y1-y0)**2)
-    temp = sym.exp(-4 * distance)
+    distance2 = (x1-x0)**2+(y1-y0)**2
+    temp = sym.exp(-distance2 / 2 / c2)
 
     print(temp)
 
