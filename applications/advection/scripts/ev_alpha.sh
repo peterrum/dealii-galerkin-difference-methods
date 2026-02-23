@@ -1,5 +1,10 @@
 rm *.evalpha
 
+for i in 9.9999e-01 9.5367e-07; do
+  echo "alpha: "$i | tee -a m_ev_3_0.evalpha
+  ./advection-ev --compute_kappa_m --fe_degree 3 --n_subdivisions 64 --n_ghost_cells 0 | tee -a m_ev_3_0.evalpha
+done
+
 for i in 9.9999e-01 5.0000e-01   2.5000e-01   1.2500e-01   6.2500e-02   3.1250e-02   1.5625e-02   7.8125e-03   3.9062e-03 1.9531e-03   9.7656e-04   4.8828e-04   2.4414e-04   1.2207e-04   6.1035e-05   3.0518e-05   1.5259e-05 7.6294e-06   3.8147e-06   1.9073e-06   9.5367e-07; do
   echo "alpha: "$i | tee -a m_ev_3_1.evalpha
   ./advection-ev --compute_kappa_m --fe_degree 3 --n_subdivisions 64 --n_ghost_cells 1 --alpha $i | tee -a m_ev_3_1.evalpha
@@ -18,6 +23,11 @@ done
 
 
 
+
+for i in 9.9999e-01 9.5367e-07; do
+  echo "alpha: "$i | tee -a m_ev_5_1.evalpha
+  ./advection-ev --compute_kappa_m --fe_degree 5 --n_subdivisions 64 --n_ghost_cells 0 | tee -a m_ev_5_1.evalpha
+done
 
 for i in 9.9999e-01 5.0000e-01   2.5000e-01   1.2500e-01   6.2500e-02   3.1250e-02   1.5625e-02   7.8125e-03   3.9062e-03 1.9531e-03   9.7656e-04   4.8828e-04   2.4414e-04   1.2207e-04   6.1035e-05   3.0518e-05   1.5259e-05 7.6294e-06   3.8147e-06   1.9073e-06   9.5367e-07; do
   echo "alpha: "$i | tee -a m_ev_5_1.evalpha
