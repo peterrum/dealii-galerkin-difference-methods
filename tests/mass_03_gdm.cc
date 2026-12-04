@@ -58,7 +58,24 @@ test(const unsigned int n_subdivisions_1D,
 
   if (even_polynomial)
     {
-      AssertThrow(false, ExcMessage("TODO!"));
+      std::vector<std::vector<double>> step_sizes(dim);
+
+      const double dx = 1.0 / n_subdivisions_1D;
+
+      step_sizes[0].emplace_back(dx * 0.5);
+      for (unsigned int i = 1; i < n_subdivisions_1D; ++i)
+        step_sizes[0].emplace_back(dx);
+      step_sizes[0].emplace_back(dx * 0.5);
+
+      Point<dim> p_1, p_2;
+
+      for (unsigned int d = 0; d < dim; ++d)
+        p_1[d] = 0.0;
+      for (unsigned int d = 0; d < dim; ++d)
+        p_2[d] = 1.0;
+
+      GridGenerator::subdivided_hyper_rectangle(
+        dual_tria, step_sizes, p_1, p_2, true);
     }
 
   // select triangulation for cell loops
@@ -76,11 +93,9 @@ test(const unsigned int n_subdivisions_1D,
 
   const auto exact_solution =
     std::make_shared<ScalarFunctionFromFunctionObject<dim>>(
-      [](const auto &p) { return p[0] * p[0]; });
+      [](const auto &p) { return p[0] > 0.5; });
 
   const auto get_active_fe_index = [&](const auto &cell) {
-    AssertThrow(!even_polynomial, ExcMessage("TODO!"));
-
     const unsigned int index = cell->active_cell_index();
     return (index < (fe_degree / 2) ?
               index :
@@ -90,8 +105,6 @@ test(const unsigned int n_subdivisions_1D,
   };
 
   const auto get_dof_indices = [&](const auto &cell) {
-    AssertThrow(!even_polynomial, ExcMessage("TODO!"));
-
     const auto active_fe_index = get_active_fe_index(cell);
     const auto n_dofs_per_cell = hp_fe[active_fe_index].n_dofs_per_cell();
 
@@ -236,6 +249,8 @@ test(const unsigned int n_subdivisions_1D,
                                    "solution_analytical");
         }
 
+      data_out.build_patches(
+        mapping, 1, DataOut<dim>::CurvedCellRegion::curved_inner_cells);
       data_out.write_vtu_in_parallel("results_lin.vtu",
                                      vertex_dof_handler.get_mpi_communicator());
     }
@@ -250,7 +265,7 @@ test(const unsigned int n_subdivisions_1D,
 
       DoFHandler<dim> dof_handler_solution;
 
-      dof_handler_solution.reinit(vertex_tria);
+      dof_handler_solution.reinit(dual_tria);
       dof_handler_solution.distribute_dofs(FE_Q<dim>(fe_degree));
 
       VectorType analytical_solution, solution_interpolated_fe,
@@ -418,7 +433,7 @@ main(int argc, char **argv)
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
 
   const int          dim                    = 1;
-  const unsigned int fe_degree              = 3;
+  const unsigned int fe_degree              = 2;
   const unsigned int n_subdivisions_1D_min  = 10;
   const unsigned int n_subdivisions_1D_max  = 10;
   const unsigned int n_subdivisions_1D_step = 10;

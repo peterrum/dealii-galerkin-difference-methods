@@ -67,6 +67,24 @@ namespace GDM
             {{1.0 / 1.0, 0.0 / 1.0}}
           }}
         }},
+        // fe_degree == 2
+        {{
+                    {{
+            {{1.0 / 8.0, -3.0 / 4.0, 1.0 / 1.0}},
+            {{-1.0 / 4.0, 1.0 / 1.0, 0.0 / 1.0}},
+            {{1.0 / 8.0, -1.0 / 4.0, 0.0 / 1.0}}
+          }},
+          {{
+            {{1.0 / 2.0, -1.0 / 1.0, 3.0 / 8.0}},
+            {{-1.0 / 1.0, 1.0 / 1.0, 3.0 / 4.0}},
+            {{1.0 / 2.0, 0.0 / 1.0, -1.0 / 8.0}}
+          }},
+          {{
+            {{1.0 / 8.0, 0.0 / 1.0, -1.0 / 8.0}},
+            {{-1.0 / 4.0, -1.0 / 2.0, 3.0 / 4.0}},
+            {{1.0 / 8.0, 1.0 / 2.0, 3.0 / 8.0}}
+          }}
+        }},
         // fe_degree == 3
         {{
           {{
@@ -318,9 +336,9 @@ namespace GDM
       }};
     // clang-format on
 
-    AssertIndexRange(fe_degree / 2, all_coefficients.size());
+    AssertIndexRange(fe_degree - 1, all_coefficients.size());
 
-    for (auto coefficients : all_coefficients[fe_degree / 2])
+    for (auto coefficients : all_coefficients[fe_degree - 1])
       {
         for (unsigned int i = 0; i < coefficients.size(); ++i)
           std::reverse(coefficients[i].begin(), coefficients[i].end());
