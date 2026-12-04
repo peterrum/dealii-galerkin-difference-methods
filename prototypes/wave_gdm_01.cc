@@ -36,10 +36,11 @@ test(const unsigned int n_subdivisions_1D,
   using VectorType      = LinearAlgebra::distributed::Vector<double>;
   using BlockVectorType = LinearAlgebra::distributed::BlockVector<double>;
 
-  const unsigned int n_ghost_cells = fe_degree / 2;
-  const double       dx            = 2.0 / n_subdivisions_1D;
-  const double       cfl           = 0.2;
-  const double       delta_t       = dx * cfl;
+  const unsigned int n_ghost_cells   = fe_degree / 2;
+  const double       dx              = 2.0 / n_subdivisions_1D;
+  const double       cfl             = 0.2;
+  const double       delta_t         = dx * cfl;
+  const bool         apply_extension = true;
 
   const TimeStepping::runge_kutta_method runge_kutta_method =
     get_runge_kutta_method(fe_degree + 1);
@@ -48,6 +49,31 @@ test(const unsigned int n_subdivisions_1D,
   QGauss<dim>    quadrature(fe_degree + 1);
 
   AffineConstraints<double> constraints;
+
+  if (apply_extension)
+    {
+      AssertThrow(fe_degree == 3, ExcNotImplemented());
+      AssertThrow(n_ghost_cells == 1, ExcNotImplemented());
+      AssertThrow(n_subdivisions_1D >= 3, ExcInternalError());
+
+      const unsigned int left  = n_ghost_cells;
+      const unsigned int right = left + n_subdivisions_1D;
+
+      constexpr std::array<double, 4> weights = {{4.0, -6.0, 4.0, -1.0}};
+
+      // Left ghost DoF.
+      constraints.add_line(left - 1);
+
+      for (unsigned int i = 0; i < 4; ++i)
+        constraints.add_entry(left - 1, left + i, weights[i]);
+
+      // Right ghost DoF.
+      constraints.add_line(right + 1);
+
+      for (unsigned int i = 0; i < 4; ++i)
+        constraints.add_entry(right + 1, right - i, weights[i]);
+    }
+
   constraints.close();
 
   Triangulation<dim> tria;
@@ -338,6 +364,8 @@ test(const unsigned int n_subdivisions_1D,
                               time.get_current_time(),
                               time.get_next_step_size(),
                               solution);
+
+      constraints.distribute(solution.block(0));
 
       postprocess(time.get_current_time() + time.get_next_step_size(),
                   solution.block(0));
