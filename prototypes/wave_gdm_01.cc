@@ -52,26 +52,31 @@ test(const unsigned int n_subdivisions_1D,
 
   if (apply_extension)
     {
-      AssertThrow(fe_degree == 3, ExcNotImplemented());
-      AssertThrow(n_ghost_cells == 1, ExcNotImplemented());
-      AssertThrow(n_subdivisions_1D >= 3, ExcInternalError());
+      AssertThrow(fe_degree >= 1 && fe_degree % 2 == 1, ExcNotImplemented());
+      AssertThrow(n_ghost_cells == (fe_degree - 1) / 2, ExcInternalError());
+      AssertThrow(n_subdivisions_1D >= fe_degree, ExcInternalError());
 
       const unsigned int left  = n_ghost_cells;
       const unsigned int right = left + n_subdivisions_1D;
 
-      constexpr std::array<double, 4> weights = {{4.0, -6.0, 4.0, -1.0}};
+      for (unsigned int g = 1; g <= n_ghost_cells; ++g)
+        {
+          std::vector<double> weights(fe_degree + 1, 1.0);
 
-      // Left ghost DoF.
-      constraints.add_line(left - 1);
+          for (unsigned int i = 0; i <= fe_degree; ++i)
+            for (unsigned int j = 0; j <= fe_degree; ++j)
+              if (i != j)
+                weights[i] *=
+                  (-static_cast<double>(g) - j) / (static_cast<double>(i) - j);
 
-      for (unsigned int i = 0; i < 4; ++i)
-        constraints.add_entry(left - 1, left + i, weights[i]);
+          constraints.add_line(left - g);
+          for (unsigned int i = 0; i <= fe_degree; ++i)
+            constraints.add_entry(left - g, left + i, weights[i]);
 
-      // Right ghost DoF.
-      constraints.add_line(right + 1);
-
-      for (unsigned int i = 0; i < 4; ++i)
-        constraints.add_entry(right + 1, right - i, weights[i]);
+          constraints.add_line(right + g);
+          for (unsigned int i = 0; i <= fe_degree; ++i)
+            constraints.add_entry(right + g, right - i, weights[i]);
+        }
     }
 
   constraints.close();
