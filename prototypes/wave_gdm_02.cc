@@ -1,3 +1,5 @@
+// Test wave equation: modified basis.
+
 #include <deal.II/base/convergence_table.h>
 #include <deal.II/base/discrete_time.h>
 #include <deal.II/base/mpi.h>

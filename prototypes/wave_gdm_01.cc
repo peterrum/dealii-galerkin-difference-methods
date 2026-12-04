@@ -1,3 +1,8 @@
+// Test wave equation: ghost basis.
+//
+// Optional: express ghost basis as extrapolation of inner basis. This leads to
+// the same (reduced) system as modified basis.
+
 #include <deal.II/base/convergence_table.h>
 #include <deal.II/base/discrete_time.h>
 #include <deal.II/base/mpi.h>
