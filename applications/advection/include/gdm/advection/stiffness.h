@@ -262,7 +262,7 @@ public:
     const DoFHandler<dim>       &level_set_dof_handler =
       discretization.get_level_set_dof_handler();
 
-    const double alpha = 0.0;
+    const double alpha = 0.5;
 
     const auto &stage_bc = stage_bc_and_solution.block(0 + block_offset);
     const auto &solution = stage_bc_and_solution.block(1 + block_offset);

@@ -565,6 +565,13 @@ namespace GDM
     }
 
 
+    Triangulation<dim> &
+    get_triangulation()
+    {
+      return *tria;
+    }
+
+
     const Triangulation<dim> &
     get_triangulation() const
     {

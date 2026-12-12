@@ -151,8 +151,10 @@ test(ConvergenceTable  &table,
   using VectorType = LinearAlgebra::distributed::Vector<Number>;
 
   // settings
-  const double phi = (numbers::PI / 36.0) * 5.0; // numbers::PI / 8.0; // TODO
-  const double x_shift                      = 0.2001; // 0.2001
+  const double phi             = std::atan(0.5); // numbers::PI / 8.0; // TODO
+  const double x_shift         = 0.2001;
+  const double x_to_be_shifted = 0.2;
+
   const unsigned int n_components           = 1;
   const unsigned int fe_degree_time_stepper = 1;
   const unsigned int fe_degree_output       = 2;
@@ -188,6 +190,34 @@ test(ConvergenceTable  &table,
 
   // Create mesh
   system.subdivided_hyper_cube(n_subdivisions_1D);
+
+  if (true)
+    {
+      auto &tria = system.get_triangulation();
+
+      for (auto vertex = tria.begin_vertex(); vertex != tria.end_vertex();
+           ++vertex)
+        {
+          auto v = vertex->vertex();
+
+          const auto y_gap = (1 - x_shift) * std::tan(phi);
+
+          if (v[0] - 1e-5 > x_to_be_shifted)
+            {
+              const auto f_x =
+                (1.0 - (v[0] - x_to_be_shifted) / (1 - x_to_be_shifted));
+
+              const auto f_y = 1.0 - v[1];
+
+              vertex->vertex()[0] = x_shift + (1 - f_x) * (1.0 - x_shift);
+              vertex->vertex()[1] = 1 - f_y * ((1 - y_gap) + y_gap * f_x);
+            }
+          else if (x_to_be_shifted > 0.0)
+            {
+              vertex->vertex()[0] = v[0] / x_to_be_shifted * x_shift;
+            }
+        }
+    }
 
   // Create finite elements
   const auto &fe = system.get_fe();
@@ -621,58 +651,15 @@ main(int argc, char **argv)
 
   ConvergenceTable table;
 
-  if (false)
+  const unsigned int n_subdivisions_1D = 20;
+  const double       cfl               = 0.4;
+  const unsigned int fe_degree         = 3;
+
+  test<2>(table, fe_degree, n_subdivisions_1D, cfl, true);
+
+  if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
     {
-      const unsigned int n_subdivisions_1D = 10;
-      const double       cfl               = 0.1;
-
-      for (const unsigned int fe_degree : {1, 3, 5})
-        test<2>(table, fe_degree, n_subdivisions_1D, cfl, false);
-
-      for (const unsigned int fe_degree : {1, 3, 5})
-        test<2>(table, fe_degree, n_subdivisions_1D, cfl, true);
-
-      if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
-        {
-          table.write_text(std::cout);
-          std::cout << std::endl;
-        }
-    }
-
-  if (false)
-    {
-      const unsigned int fe_degree         = 5;
-      const unsigned int n_subdivisions_1D = 40;
-      const double       cfl               = 0.4;
-
-      test<2>(table, fe_degree, n_subdivisions_1D, cfl, false);
-
-      if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
-        {
-          table.write_text(std::cout);
-          std::cout << std::endl;
-        }
-    }
-
-  if (true)
-    {
-      for (const unsigned int fe_degree : {3, 5})
-        {
-          for (const double cfl : {0.4, 0.2, 0.1, 0.05, 0.025})
-            {
-              for (unsigned int n_subdivisions_1D = 10;
-                   n_subdivisions_1D <= 100;
-                   n_subdivisions_1D += 10)
-                test<2>(table, fe_degree, n_subdivisions_1D, cfl, true);
-
-              if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
-                {
-                  table.write_text(std::cout);
-                  std::cout << std::endl;
-                }
-
-              table.clear();
-            }
-        }
+      table.write_text(std::cout);
+      std::cout << std::endl;
     }
 }

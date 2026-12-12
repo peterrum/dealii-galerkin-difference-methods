@@ -1,5 +1,7 @@
 // Solve advection problem (FEM).
 
+#include <deal.II/base/conditional_ostream.h>
+#include <deal.II/base/convergence_table.h>
 #include <deal.II/base/discrete_time.h>
 #include <deal.II/base/function.h>
 #include <deal.II/base/quadrature_lib.h>
@@ -111,7 +113,8 @@ private:
 
 template <int dim>
 void
-test(const unsigned int fe_degree,
+test(ConvergenceTable  &table,
+     const unsigned int fe_degree,
      const unsigned int n_subdivisions_1D,
      const double       cfl,
      const bool         weak_bc)
@@ -120,8 +123,9 @@ test(const unsigned int fe_degree,
   using VectorType = Vector<Number>;
 
   // settings
-  const double       phi     = std::atan(0.5); // numbers::PI / 8.0; // TODO
-  const double       x_shift = 0.2001;
+  const double phi     = std::atan(0.5); // numbers::PI / 8.0; // TODO
+  const double x_shift = 0.2001;
+
   const unsigned int fe_degree_time_stepper = fe_degree;
   const double       dx                     = (1.0 / n_subdivisions_1D);
   const double       max_vel                = 2.0;
@@ -132,7 +136,17 @@ test(const unsigned int fe_degree,
   const double end_t   = 0.1;
   const double alpha   = 1.0;
   const TimeStepping::runge_kutta_method runge_kutta_method =
-    TimeStepping::runge_kutta_method::RK_CLASSIC_FOURTH_ORDER;
+    (fe_degree == 3) ?
+      TimeStepping::runge_kutta_method::RK_CLASSIC_FOURTH_ORDER :
+      TimeStepping::runge_kutta_method::RK_SIXTH_ORDER;
+
+  const MPI_Comm comm = MPI_COMM_WORLD;
+
+  ConditionalOStream pcout(std::cout,
+                           (Utilities::MPI::this_mpi_process(comm) == 0) &&
+                             false);
+  ConditionalOStream pcout_detail(
+    std::cout, (Utilities::MPI::this_mpi_process(comm) == 0) && false);
 
   AssertThrow((weak_bc == true) || (alpha == 1.0), ExcNotImplemented());
 
@@ -437,7 +451,8 @@ test(const unsigned int fe_degree,
                                         cell_wise_error,
                                         VectorTools::NormType::L2_norm);
 
-    printf("%8.5f %14.8f\n", time, error);
+    if (pcout.is_active())
+      printf("%5d %8.5f %14.8e\n", counter, time, error);
 
     // output result -> Paraview
     DataOutBase::VtkFlags flags;
@@ -453,6 +468,8 @@ test(const unsigned int fe_degree,
     data_out.write_vtu(file);
 
     counter++;
+
+    return error;
   };
 
   // set up time stepper
@@ -464,7 +481,7 @@ test(const unsigned int fe_degree,
   TimeStepping::ExplicitRungeKutta<VectorType> rk;
   rk.initialize(runge_kutta_method);
 
-  fu_postprocessing(0.0);
+  double error = fu_postprocessing(0.0);
 
   // perform time stepping
   while (time.is_at_end() == false)
@@ -485,21 +502,58 @@ test(const unsigned int fe_degree,
       constraints_dbc.distribute(solution);
 
       // output result
-      fu_postprocessing(time.get_current_time() + time.get_next_step_size());
+      error =
+        fu_postprocessing(time.get_current_time() + time.get_next_step_size());
 
       time.advance_time();
     }
 
-  std::cout << std::endl;
+  table.add_value("fe_degree", fe_degree);
+  table.add_value("cfl", cfl);
+  table.add_value("n_subdivision", n_subdivisions_1D);
+  table.add_value("error", error);
+  table.set_scientific("error", true);
 }
 
 
 int
-main()
+main(int argc, char **argv)
 {
-  const unsigned int n_subdivisions_1D = 20;
-  const double       cfl               = 0.4;
-  const unsigned int fe_degree         = 3;
+  Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
 
-  test<2>(fe_degree, n_subdivisions_1D, cfl, true);
+  ConvergenceTable table;
+
+  if (false)
+    {
+      const double cfl = 0.4;
+
+      for (const unsigned int fe_degree : {3, 5})
+        {
+          for (unsigned int n_subdivisions_1D = 10; n_subdivisions_1D <= 100;
+               n_subdivisions_1D += 10)
+            test<2>(table, fe_degree, n_subdivisions_1D, cfl, true);
+
+          if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
+            {
+              table.write_text(std::cout);
+              std::cout << std::endl;
+            }
+
+          table.clear();
+        }
+    }
+  else
+    {
+      const unsigned int n_subdivisions_1D = 10;
+      const double       cfl               = 0.4;
+      const unsigned int fe_degree         = 2;
+
+      test<2>(table, fe_degree, n_subdivisions_1D, cfl, true);
+
+      if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
+        {
+          table.write_text(std::cout);
+          std::cout << std::endl;
+        }
+    }
 }
