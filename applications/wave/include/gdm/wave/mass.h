@@ -101,7 +101,7 @@ private:
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
       discretization.get_quadrature_1D());
-    hp::QCollection<1>    quadrature_1D_collection(
+    hp::QCollection<1> quadrature_1D_collection(
       discretization.get_quadrature_1D());
 
     NonMatching::RegionUpdateFlags region_update_flags;
@@ -293,8 +293,9 @@ private:
       // level of the face = min of the layers of the adjacent cells
       // if (ghost_cell(cell) && ghost_cell(neighbor))
       // {
-        // const unsigned int layer_cell     = cell_layer[cell->active_cell_index()];
-        // const unsigned int layer_neighbor = cell_layer[neighbor->active_cell_index()];
+        // const unsigned int layer_cell     =
+        // cell_layer[cell->active_cell_index()]; const unsigned int
+        // layer_neighbor = cell_layer[neighbor->active_cell_index()];
 
       // return std::min(layer_cell, layer_neighbor) < n_layers;}
 

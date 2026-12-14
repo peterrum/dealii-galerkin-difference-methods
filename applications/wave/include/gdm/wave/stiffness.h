@@ -92,7 +92,7 @@ public:
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
       discretization.get_quadrature_1D());
-    hp::QCollection<1>    quadrature_1D_collection(
+    hp::QCollection<1> quadrature_1D_collection(
       discretization.get_quadrature_1D());
 
     NonMatching::RegionUpdateFlags region_update_flags;
@@ -185,10 +185,10 @@ public:
     //       neighbor_location != inverse_location)
     //     return true;
 
-      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected
-      // &&
-      //     cell_location != inverse_location)
-      //   return true;
+    //  if (neighbor_location == NonMatching::LocationToLevelSet::intersected
+    //   &&
+    //       cell_location != inverse_location)
+    //     return true;
 
     //   return false;
     // };
@@ -773,10 +773,10 @@ private:
     //       neighbor_location != NonMatching::LocationToLevelSet::outside)
     //     return true;
 
-      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected
-      // &&
-      //     cell_location != NonMatching::LocationToLevelSet::outside)
-      //   return true;
+    //  if (neighbor_location == NonMatching::LocationToLevelSet::intersected
+    //   &&
+    //       cell_location != NonMatching::LocationToLevelSet::outside)
+    //     return true;
 
     //   return false;
     // };
@@ -794,8 +794,8 @@ private:
         mesh_classifier.location_to_level_set(neighbor);
 
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-          neighbor_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) &&
-          ghost_cell(neighbor))
+          neighbor_location != NonMatching::LocationToLevelSet::outside &&
+          ghost_cell(cell) && ghost_cell(neighbor))
         {
           if (cell_is_inside(cell) && cell_is_inside(neighbor))
             {

@@ -326,7 +326,7 @@ parse_parameters(int              argc,
 
 
 
-int 
+int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
