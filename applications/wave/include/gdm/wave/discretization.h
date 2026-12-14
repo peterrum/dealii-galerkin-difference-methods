@@ -86,8 +86,6 @@ public:
                        level_set_dof_handler),
                      comm);
 
-    // std::cout<<level_set<<std::endl;    
-
     mesh_classifier =
       std::make_shared<NonMatching::MeshClassifier<dim>>(level_set_dof_handler,
                                                          level_set);
@@ -100,7 +98,7 @@ public:
     mesh_classifier->reclassify();
 
     const std::vector<Point<dim>> &all_vertices = tria.get_vertices();
-    std::vector<bool> inside(all_vertices.size());
+    std::vector<bool>              inside(all_vertices.size());
     for (unsigned int k = 0; k < all_vertices.size(); ++k)
       inside[k] = (level_set_function->value(all_vertices[k]) <= 0.0);
 
@@ -115,13 +113,16 @@ public:
         }
 
     const unsigned int n_nodes = static_cast<unsigned int>(all_vertices.size());
-    if(level_set_function->value(all_vertices[left]) < 0 && left > 0){
-      left-=1;
-    }
+    if (level_set_function->value(all_vertices[left]) < 0 && left > 0)
+      {
+        left-=1;
+      }
 
-    if(level_set_function->value(all_vertices[right]) < 0 && right < n_nodes -1){
-      right+=1;
-    }
+    if (level_set_function->value(all_vertices[right]) < 0 &&
+        right < n_nodes - 1)
+      {
+        right+=1;
+      }
 
     const unsigned int n_ghost_left  = fe_degree / 2;
     const unsigned int n_ghost_right = (fe_degree - 1) / 2;
@@ -139,21 +140,21 @@ public:
               weights[i] *=
                 (-static_cast<double>(g) - j) / (static_cast<double>(i) - j);
 
-        if (left>=g)
-        {
-          constraints.add_line(left - g);
-          for (unsigned int i = 0; i <= fe_degree; ++i)
-            constraints.add_entry(left - g, left + i, weights[i]);
-        }
+        if (left >= g)
+          {
+            constraints.add_line(left - g);
+            for (unsigned int i = 0; i <= fe_degree; ++i)
+              constraints.add_entry(left - g, left + i, weights[i]);
+          }
 
         if (g <= n_ghost_right)
           {
-            if (right+g<=n_nodes-1)
-            {
-              constraints.add_line(right + g);
-              for (unsigned int i = 0; i <= fe_degree; ++i)
-                constraints.add_entry(right + g, right - i, weights[i]);
-            }
+            if (right + g <= n_nodes - 1)
+              {
+                constraints.add_line(right + g);
+                for (unsigned int i = 0; i <= fe_degree; ++i)
+                  constraints.add_entry(right + g, right - i, weights[i]);
+              }
           }
       }
 
@@ -188,9 +189,9 @@ public:
 
   const DoFHandler<dim> &
   get_dof_handler() const
-    {
-      return system->get_dof_handler();
-    }
+  {
+    return system->get_dof_handler();
+  }
 
   const hp::MappingCollection<dim> &
   get_mapping() const
@@ -264,6 +265,6 @@ private:
   DoFHandler<dim>                                   level_set_dof_handler;
   VectorType                                        level_set;
   std::shared_ptr<NonMatching::MeshClassifier<dim>> mesh_classifier;
-  std::shared_ptr<Function<dim>> level_set_function;
-  double dx;
+  std::shared_ptr<Function<dim>>                    level_set_function;
+  double                                            dx;
 };

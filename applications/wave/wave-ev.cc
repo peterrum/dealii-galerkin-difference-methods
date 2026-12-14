@@ -130,15 +130,15 @@ write_matrix_to_file(const MatrixType  &M_in,
 
 struct MyParameters
 {
-  bool compute_kappa_M = false;
-  bool compute_kappa_S = false;
-  bool compute_gev     = false;
+  bool         compute_kappa_M   = false;
+  bool         compute_kappa_s   = false;
+  bool         compute_gev       = false;
   unsigned int ghost             = 1;
-  bool        write_M           = false;
-  bool        write_S           = false;
-  std::string file_prefix       = "";
-  bool        write_binary_file = true;
-  bool        rescale_matrix    = false;
+  bool         write_M           = false;
+  bool         write_S           = false;
+  std::string  file_prefix       = "";
+  bool         write_binary_file = true;
+  bool         rescale_matrix    = false;
 };
 
 
@@ -301,7 +301,7 @@ parse_parameters(int              argc,
 
   // level set field
   const auto make_level_set =
-  [radius](const unsigned int domain_idx) -> std::shared_ptr<Function<dim>> {
+    [radius](const unsigned int domain_idx) -> std::shared_ptr<Function<dim>> {
     return std::make_shared<ScalarFunctionFromFunctionObject<dim>>(
       [domain_idx, radius](const auto &p) -> double {
         switch (domain_idx)
@@ -321,8 +321,7 @@ parse_parameters(int              argc,
   // params.level_set_function =
   //   std::make_shared<Functions::SignedDistance::Sphere<dim>>(Point<dim>(),
   //                                                            radius);
-  params.level_set_function=make_level_set(0);
-}
+  params.level_set_function = make_level_set(0);
 
 
 
@@ -339,10 +338,10 @@ main(int argc, char **argv)
 
   parse_parameters(argc, argv, params, my_params);
 
-  Discretization<dim, Number>          discretization;
+  Discretization<dim, Number> discretization;
   // MassMatrixOperator<dim, Number>      mass_matrix_operator(discretization);
-  MassMatrixOperator<dim, Number>      mass_matrix_operator(discretization,
-                                     NonMatching::LocationToLevelSet::inside, my_params.ghost);
+  MassMatrixOperator<dim, Number> mass_matrix_operator(
+    discretization, NonMatching::LocationToLevelSet::inside, my_params.ghost);
   StiffnessMatrixOperator<dim, Number> stiffness_matrix_operator(
     discretization);
 
@@ -351,27 +350,28 @@ main(int argc, char **argv)
   stiffness_matrix_operator.reinit(params);
 
   std::ofstream out("mass_matrix.txt");
-          // for (unsigned int domain_idx = 0; domain_idx < mass_matrix.size();
-          //     ++domain_idx)
-          //   {
-              // out << "=============================\n";
-              // out << "Mass matrix for domain_i = " << domain_idx << "\n";
-              // out << "=============================\n";
+  // for (unsigned int domain_idx = 0; domain_idx < mass_matrix.size();
+  //     ++domain_idx)
+  //   {
+  // out << "=============================\n";
+  // out << "Mass matrix for domain_i = " << domain_idx << "\n";
+  // out << "=============================\n";
 
-              const auto &M = mass_matrix_operator.get_sparse_matrix();
+  const auto &M = mass_matrix_operator.get_sparse_matrix();
 
-              for (unsigned int i = 0; i < M.m(); ++i)
-                {
-                  for (unsigned int j = 0; j < M.n(); ++j)
-                    {
-                      out << M.el(i, j) << " ";
-                    }
-                  out << "\n";
-                }
+  for (unsigned int i = 0; i < M.m(); ++i)
+    {
+      for (unsigned int j = 0; j < M.n(); ++j)
+        {
+          out << M.el(i, j) << " ";
+        }
+      out << "\n";
+    }
 
-              out << "\n";
-            // }
-        out.close();
+  out << "\n";
+  // }
+  out.close();
+
 
   if (my_params.compute_kappa_M)
     compute_condition_number(mass_matrix_operator.get_sparse_matrix(),
