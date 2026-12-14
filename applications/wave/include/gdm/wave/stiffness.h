@@ -46,7 +46,7 @@ public:
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
       discretization.get_quadrature_1D());
-    hp::QCollection<1>    quadrature_1D_collection(
+    hp::QCollection<1> quadrature_1D_collection(
       discretization.get_quadrature_1D());
 
     NonMatching::RegionUpdateFlags region_update_flags;
@@ -87,7 +87,7 @@ public:
   }
 
   bool 
-  cell_is_inside(const auto        &cell) const
+  cell_is_inside(const auto &cell) const
   {
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
@@ -224,7 +224,7 @@ public:
           cell_location != inverse_location && ghost_cell(cell) && 
           ghost_cell(neighbor))
         {
-          if (cell_is_inside(cell) && cell_is_inside(neighbor))
+          if(cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -232,7 +232,7 @@ public:
             {
               return true;
             }
-        }
+        } 
 
       return false;
     };
@@ -795,7 +795,7 @@ private:
         mesh_classifier.location_to_level_set(neighbor);
 
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-          neighbor_location != inverse_location && ghost_cell(cell) && 
+          neighbor_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) && 
           ghost_cell(neighbor))
         {
           if(cell_is_inside(cell) && cell_is_inside(neighbor))
@@ -809,10 +809,10 @@ private:
         } 
 
       if (neighbor_location == NonMatching::LocationToLevelSet::intersected &&
-          cell_location != inverse_location && ghost_cell(cell) && 
+          cell_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) && 
           ghost_cell(neighbor))
         {
-          if (cell_is_inside(cell) && cell_is_inside(neighbor))
+          if(cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -820,7 +820,7 @@ private:
             {
               return true;
             }
-        }
+        } 
 
       return false;
     };
@@ -852,9 +852,8 @@ private:
     for (const auto &cell : system.locally_active_cell_iterators())
       if (cell->is_locally_owned() &&
           (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
-            inverse_location) &&
-           ghost_cell(cell->dealii_iterator())
-          )
+            NonMatching::LocationToLevelSet::outside) &&
+           ghost_cell(cell->dealii_iterator()))
         {
           std::vector<types::global_dof_index> tmp(
             fe[cell->active_fe_index()].n_dofs_per_cell());

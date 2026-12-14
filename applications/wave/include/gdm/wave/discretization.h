@@ -115,13 +115,13 @@ public:
     const unsigned int n_nodes = static_cast<unsigned int>(all_vertices.size());
     if (level_set_function->value(all_vertices[left]) < 0 && left > 0)
       {
-        left-=1;
+        left -= 1;
       }
 
     if (level_set_function->value(all_vertices[right]) < 0 &&
         right < n_nodes - 1)
       {
-        right+=1;
+        right += 1;
       }
 
     const unsigned int n_ghost_left  = fe_degree / 2;

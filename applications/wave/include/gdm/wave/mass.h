@@ -18,7 +18,7 @@ public:
   MassMatrixOperator(const Discretization<dim, Number>    &discretization,
                      const NonMatching::LocationToLevelSet location =
                        NonMatching::LocationToLevelSet::inside,
-                      unsigned int n_layers = 1)
+                     unsigned int n_layers = 1)
     : discretization(discretization)
     , location(location)
     , n_layers(n_layers)
@@ -55,7 +55,7 @@ private:
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
       discretization.get_quadrature_1D());
-    hp::QCollection<1>    quadrature_1D_collection(
+    hp::QCollection<1> quadrature_1D_collection(
       discretization.get_quadrature_1D());
 
     NonMatching::RegionUpdateFlags region_update_flags;
@@ -96,7 +96,7 @@ private:
   }
 
   bool 
-  cell_is_inside(const auto        &cell) const
+  cell_is_inside(const auto &cell) const
   {
     hp::FECollection<dim> fe_collection(discretization.get_fe());
     hp::QCollection<dim>  quadrature_collection(
@@ -259,30 +259,30 @@ private:
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
           neighbor_location != inverse_location && ghost_cell(cell) && 
           ghost_cell(neighbor))
-          {
-            if(cell_is_inside(cell) && cell_is_inside(neighbor))
-              {
-                return false;
-              }
-            else
-              {
-                return true;
-              }
-          } 
+        {
+          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+            {
+              return false;
+            }
+          else
+            {
+              return true;
+            }
+        } 
 
       if (neighbor_location == NonMatching::LocationToLevelSet::intersected &&
           cell_location != inverse_location && ghost_cell(cell) && 
           ghost_cell(neighbor))
-          {
-            if (cell_is_inside(cell) && cell_is_inside(neighbor))
-              {
-                return false;
-              }
-            else
-              {
-                return true;
-              }
-          }
+        {
+          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+            {
+              return false;
+            }
+          else
+            {
+              return true;
+            }
+        } 
 
       return false;
       // if (mesh_classifier.location_to_level_set(cell) == inverse_location ||
@@ -343,8 +343,7 @@ private:
       if (cell->is_locally_owned() &&
           (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
             inverse_location) &&
-           ghost_cell(cell->dealii_iterator())
-          )
+           ghost_cell(cell->dealii_iterator()))
         {
           std::vector<types::global_dof_index> tmp(
             fe[cell->active_fe_index()].n_dofs_per_cell());
@@ -358,8 +357,7 @@ private:
     for (const auto &cell : system.locally_active_cell_iterators())
       if (cell->is_locally_owned() &&
           (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
-           inverse_location)
-      )
+           inverse_location))
         {
           non_matching_fe_values.reinit(cell->dealii_iterator(),
                                         numbers::invalid_unsigned_int,
@@ -389,10 +387,10 @@ private:
                     for (const unsigned int j : fe_values->dof_indices())
                       // (v, u)
                       {
-                      cell_matrix(i, j) += 
-                        fe_values->shape_value(i, q_index) *
-                        fe_values->shape_value(j, q_index) *
-                        fe_values->JxW(q_index);
+                        cell_matrix(i, j) += 
+                          fe_values->shape_value(i, q_index) *
+                          fe_values->shape_value(j, q_index) *
+                          fe_values->JxW(q_index);
                       }
                 }
             }

@@ -131,7 +131,7 @@ write_matrix_to_file(const MatrixType  &M_in,
 struct MyParameters
 {
   bool         compute_kappa_M   = false;
-  bool         compute_kappa_s   = false;
+  bool         compute_kappa_S   = false;
   bool         compute_gev       = false;
   unsigned int ghost             = 1;
   bool         write_M           = false;
@@ -322,10 +322,11 @@ parse_parameters(int              argc,
   //   std::make_shared<Functions::SignedDistance::Sphere<dim>>(Point<dim>(),
   //                                                            radius);
   params.level_set_function = make_level_set(0);
+}
 
 
 
-int
+int 
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
