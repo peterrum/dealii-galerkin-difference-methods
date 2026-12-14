@@ -5,6 +5,8 @@
 
 #include <gdm/wave/discretization.h>
 
+#include <queue>
+
 using namespace dealii;
 
 template <unsigned int dim, typename Number>
@@ -15,9 +17,11 @@ public:
 
   MassMatrixOperator(const Discretization<dim, Number>    &discretization,
                      const NonMatching::LocationToLevelSet location =
-                       NonMatching::LocationToLevelSet::inside)
+                       NonMatching::LocationToLevelSet::inside,
+                     unsigned int n_layers = 1)
     : discretization(discretization)
     , location(location)
+    , n_layers(n_layers)
     , ghost_parameter_M(-1.0)
   {}
 
@@ -38,11 +42,166 @@ public:
 private:
   const Discretization<dim, Number>    &discretization;
   const NonMatching::LocationToLevelSet location;
+  const unsigned int                    n_layers;
 
   double ghost_parameter_M;
 
   mutable TrilinosWrappers::SparsityPattern sparsity_pattern;
   mutable TrilinosWrappers::SparseMatrix    sparse_matrix;
+
+  bool
+  ghost_cell(const auto &cell) const
+  {
+    hp::FECollection<dim> fe_collection(discretization.get_fe());
+    hp::QCollection<dim>  quadrature_collection(
+      discretization.get_quadrature_1D());
+    hp::QCollection<1> quadrature_1D_collection(
+      discretization.get_quadrature_1D());
+
+    NonMatching::RegionUpdateFlags region_update_flags;
+    region_update_flags.inside = update_values | update_gradients |
+                                 update_JxW_values | update_quadrature_points;
+
+    region_update_flags.surface = update_values | update_gradients |
+                                  update_JxW_values | update_quadrature_points |
+                                  update_normal_vectors;
+
+    NonMatching::FEValues<dim> non_matching_fe_values(
+      discretization.get_mapping(),
+      fe_collection,
+      quadrature_collection,
+      quadrature_1D_collection,
+      region_update_flags,
+      discretization.get_mesh_classifier(),
+      discretization.get_level_set_dof_handler(),
+      discretization.get_level_set());
+
+    non_matching_fe_values.reinit(cell,
+                                  numbers::invalid_unsigned_int,
+                                  numbers::invalid_unsigned_int,
+                                  0);
+
+    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();
+    double      inside_measure = 0.0;
+
+    if (fe_values)
+      {
+        for (const unsigned int q : fe_values->quadrature_point_indices())
+          {
+            inside_measure += fe_values->JxW(q);
+          }
+      }
+
+    return inside_measure > cell->measure() * 1e-14;
+  }
+
+  bool
+  cell_is_inside(const auto &cell) const
+  {
+    hp::FECollection<dim> fe_collection(discretization.get_fe());
+    hp::QCollection<dim>  quadrature_collection(
+      discretization.get_quadrature_1D());
+    hp::QCollection<1> quadrature_1D_collection(
+      discretization.get_quadrature_1D());
+
+    NonMatching::RegionUpdateFlags region_update_flags;
+    region_update_flags.inside = update_values | update_gradients |
+                                 update_JxW_values | update_quadrature_points;
+
+    region_update_flags.surface = update_values | update_gradients |
+                                  update_JxW_values | update_quadrature_points |
+                                  update_normal_vectors;
+
+    NonMatching::FEValues<dim> non_matching_fe_values(
+      discretization.get_mapping(),
+      fe_collection,
+      quadrature_collection,
+      quadrature_1D_collection,
+      region_update_flags,
+      discretization.get_mesh_classifier(),
+      discretization.get_level_set_dof_handler(),
+      discretization.get_level_set());
+
+    non_matching_fe_values.reinit(cell,
+                                  numbers::invalid_unsigned_int,
+                                  numbers::invalid_unsigned_int,
+                                  0);
+
+    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();
+    double      inside_measure = 0.0;
+
+    if (fe_values)
+      {
+        for (const unsigned int q : fe_values->quadrature_point_indices())
+          {
+            inside_measure += fe_values->JxW(q);
+          }
+      }
+
+    return (cell->measure() - inside_measure) < cell->measure() * 1e-14;
+  }
+
+  std::vector<unsigned int>
+  compute_cell_layers(const unsigned int n_layers) const
+  {
+    using LTL = NonMatching::LocationToLevelSet;
+
+    const auto &mesh_classifier = discretization.get_mesh_classifier();
+    const auto &tria = discretization.get_system().get_triangulation();
+
+    const LTL inverse_location =
+      (location == LTL::inside) ? LTL::outside : LTL::inside;
+
+    std::vector<unsigned int> layer(tria.n_active_cells(),
+                                    numbers::invalid_unsigned_int);
+
+    std::queue<typename Triangulation<dim>::active_cell_iterator> queue;
+
+    // seeds: intersected cells
+    for (const auto &cell : tria.active_cell_iterators())
+      if ((cell->is_artificial() == false) &&
+          (mesh_classifier.location_to_level_set(cell) == LTL::intersected))
+        {
+          layer[cell->active_cell_index()] = 0;
+          queue.push(cell);
+        }
+
+    // breadth-first search over face neighbors
+    while (queue.empty() == false)
+      {
+        const auto cell = queue.front();
+        queue.pop();
+
+        const unsigned int l = layer[cell->active_cell_index()];
+
+        if (l >= n_layers)
+          continue;
+
+        for (const unsigned int f : cell->face_indices())
+          {
+            if (cell->at_boundary(f))
+              continue;
+
+            const auto neighbor = cell->neighbor(f);
+
+            if (neighbor->is_artificial())
+              continue;
+
+            if (mesh_classifier.location_to_level_set(neighbor) ==
+                inverse_location)
+              continue;
+
+            if (layer[neighbor->active_cell_index()] !=
+                numbers::invalid_unsigned_int)
+              continue;
+
+            layer[neighbor->active_cell_index()] = l + 1;
+            queue.push(neighbor);
+          }
+      }
+
+    return layer;
+  }
 
   void
   compute_sparse_matrix() const
@@ -83,26 +242,64 @@ private:
         sparse_matrix = 0.0;
       }
 
-    const auto face_has_ghost_penalty = [&](const auto        &cell,
+    const std::vector<unsigned int> cell_layer = compute_cell_layers(n_layers);
+    const auto face_has_ghost_penalty          = [&](const auto        &cell,
                                             const unsigned int face_index) {
       if (cell->at_boundary(face_index))
         return false;
+
+      const auto neighbor = cell->neighbor(face_index);
 
       const NonMatching::LocationToLevelSet cell_location =
         mesh_classifier.location_to_level_set(cell);
 
       const NonMatching::LocationToLevelSet neighbor_location =
-        mesh_classifier.location_to_level_set(cell->neighbor(face_index));
+        mesh_classifier.location_to_level_set(neighbor);
 
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-          neighbor_location != inverse_location)
-        return true;
+          neighbor_location != inverse_location && ghost_cell(cell) &&
+          ghost_cell(neighbor))
+        {
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
+            {
+              return false;
+            }
+          else
+            {
+              return true;
+            }
+        }
 
       if (neighbor_location == NonMatching::LocationToLevelSet::intersected &&
-          cell_location != inverse_location)
-        return true;
+          cell_location != inverse_location && ghost_cell(cell) &&
+          ghost_cell(neighbor))
+        {
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
+            {
+              return false;
+            }
+          else
+            {
+              return true;
+            }
+        }
 
       return false;
+      // if (mesh_classifier.location_to_level_set(cell) == inverse_location ||
+      //     mesh_classifier.location_to_level_set(neighbor) ==
+      //     inverse_location)
+      //   return false;
+
+      // level of the face = min of the layers of the adjacent cells
+      // if (ghost_cell(cell) && ghost_cell(neighbor))
+      // {
+      //  const unsigned int layer_cell     =
+      //  cell_layer[cell->active_cell_index()]; const unsigned int
+      //  layer_neighbor = cell_layer[neighbor->active_cell_index()];
+
+      // return std::min(layer_cell, layer_neighbor) < n_layers;}
+
+      // return false;
     };
 
     NonMatching::RegionUpdateFlags region_update_flags;
@@ -138,7 +335,26 @@ private:
       hp::QCollection<dim - 1>(face_quadrature),
       update_gradients | update_JxW_values | update_normal_vectors);
 
+    std::vector<bool> dof_has_support(discretization.get_dof_handler().n_dofs(),
+                                      false);
+
     std::vector<types::global_dof_index> dof_indices;
+
+    for (const auto &cell : system.locally_active_cell_iterators())
+      if (cell->is_locally_owned() &&
+          (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
+           inverse_location) &&
+          ghost_cell(cell->dealii_iterator()))
+        {
+          std::vector<types::global_dof_index> tmp(
+            fe[cell->active_fe_index()].n_dofs_per_cell());
+
+          cell->get_dof_indices(tmp);
+
+          for (const auto d : tmp)
+            dof_has_support[d] = true;
+        }
+
     for (const auto &cell : system.locally_active_cell_iterators())
       if (cell->is_locally_owned() &&
           (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
@@ -171,9 +387,12 @@ private:
                   for (const unsigned int i : fe_values->dof_indices())
                     for (const unsigned int j : fe_values->dof_indices())
                       // (v, u)
-                      cell_matrix(i, j) += fe_values->shape_value(i, q_index) *
-                                           fe_values->shape_value(j, q_index) *
-                                           fe_values->JxW(q_index);
+                      {
+                        cell_matrix(i, j) +=
+                          fe_values->shape_value(i, q_index) *
+                          fe_values->shape_value(j, q_index) *
+                          fe_values->JxW(q_index);
+                      }
                 }
             }
 
@@ -181,6 +400,26 @@ private:
           for (const unsigned int f : cell->dealii_iterator()->face_indices())
             if (face_has_ghost_penalty(cell->dealii_iterator(), f))
               {
+                std::vector<types::global_dof_index> dofs1(
+                  fe[cell->active_fe_index()].n_dofs_per_cell());
+
+                std::vector<types::global_dof_index> dofs2(
+                  fe[cell->neighbor(f)->active_fe_index()].n_dofs_per_cell());
+
+                cell->get_dof_indices(dofs1);
+
+                cell->neighbor(f)->get_dof_indices(dofs2);
+
+                std::vector<types::global_dof_index> interface_dofs = dofs1;
+                for (const auto dof : dofs2)
+                  {
+                    interface_dofs.push_back(dof);
+                  }
+                // std::cout << "interface_dofs: ";
+                // for (const auto d : interface_dofs)
+                //   std::cout << d << " ";
+
+
                 fe_interface_values.reinit(
                   cell->dealii_iterator(),
                   f,
@@ -195,26 +434,44 @@ private:
 
                 const unsigned int n_interface_dofs =
                   fe_interface_values.n_current_interface_dofs();
+
+                std::vector<bool> keep(n_interface_dofs);
+                for (unsigned int i = 0; i < n_interface_dofs; ++i)
+                  keep[i] = dof_has_support[interface_dofs[i]];
+
+                // for (int i=0;i<n_interface_dofs;i++){
+                //   std::cout<<keep[i]<< " ";
+                // }
+                // std::cout << std::endl;
+
                 FullMatrix<double> local_stabilization(n_interface_dofs,
                                                        n_interface_dofs);
+
                 for (unsigned int q = 0;
                      q < fe_interface_values.n_quadrature_points;
                      ++q)
                   {
                     const Tensor<1, dim> normal = fe_interface_values.normal(q);
                     for (unsigned int i = 0; i < n_interface_dofs; ++i)
-                      for (unsigned int j = 0; j < n_interface_dofs; ++j)
-                        {
-                          // clang-format off
-                          // γ_M j(v, u) with j(v, u)= ∑ h^3 <∂v/∂n, ∂u/∂n>
-                          local_stabilization(i, j) +=
-                            .5 * ghost_parameter_M * cell_side_length *
-                            cell_side_length * cell_side_length *
-                            (normal * fe_interface_values.jump_in_shape_gradients(i, q)) *
-                            (normal * fe_interface_values.jump_in_shape_gradients(j, q)) *
-                            fe_interface_values.JxW(q);
-                          // clang-format on
-                        }
+                      {
+                        if (!keep[i])
+                          continue;
+                        for (unsigned int j = 0; j < n_interface_dofs; ++j)
+                          {
+                            if (!keep[j])
+                              continue;
+
+                            // clang-format off
+                            // γ_M j(v, u) with j(v, u)= ∑ h^3 <∂v/∂n, ∂u/∂n>
+                            local_stabilization(i, j) +=
+                              .5 * ghost_parameter_M * cell_side_length *
+                              cell_side_length * cell_side_length *
+                              (normal * fe_interface_values.jump_in_shape_gradients(i, q)) *
+                              (normal * fe_interface_values.jump_in_shape_gradients(j, q)) *
+                              fe_interface_values.JxW(q);
+                            // clang-format on
+                          }
+                      }
                   }
 
                 std::vector<types::global_dof_index>
@@ -243,8 +500,20 @@ private:
 
     sparse_matrix.compress(VectorOperation::values::add);
 
+    // for (auto &entry : sparse_matrix)
+    //   if ((entry.row() == entry.column()) && (entry.value() == 0.0))
+    //     entry.value() = 1.0;
+
     for (auto &entry : sparse_matrix)
-      if ((entry.row() == entry.column()) && (entry.value() == 0.0))
-        entry.value() = 1.0;
+      {
+        const bool is_diagonal = (entry.row() == entry.column());
+        const bool constrained = constraints.is_constrained(entry.row()) ||
+                                 constraints.is_constrained(entry.column());
+
+        if (constrained)
+          entry.value() = is_diagonal ? 1.0 : 0.0;
+        else if (is_diagonal && entry.value() == 0.0)
+          entry.value() = 1.0;
+      }
   }
 };

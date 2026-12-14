@@ -48,11 +48,11 @@ compute_condition_number(const MatrixType &M_in,
   std::cout << "condition number: " << eigenvalues.back() / eigenvalues.front()
             << std::endl;
 
-  std::cout << "eigenvalues:" << std::endl;
-  for (const auto i : eigenvalues)
-    std::cout << i << " ";
-  std::cout << std::endl;
-  std::cout << std::endl;
+  // std::cout << "eigenvalues:" << std::endl;
+  // for (const auto i : eigenvalues)
+  //   std::cout << i << " ";
+  // std::cout << std::endl;
+  // std::cout << std::endl;
 }
 
 
@@ -81,11 +81,11 @@ compute_max_generalized_eigenvalues_symmetric(const MatrixType &S_in,
 
   std::cout << "max ev(M\\S): " << eigenvalues.back() << std::endl;
 
-  std::cout << "eigenvalues:" << std::endl;
-  for (const auto i : eigenvalues)
-    std::cout << i << " ";
-  std::cout << std::endl;
-  std::cout << std::endl;
+  // std::cout << "eigenvalues:" << std::endl;
+  // for (const auto i : eigenvalues)
+  //   std::cout << i << " ";
+  // std::cout << std::endl;
+  // std::cout << std::endl;
 }
 
 
@@ -130,15 +130,15 @@ write_matrix_to_file(const MatrixType  &M_in,
 
 struct MyParameters
 {
-  bool compute_kappa_M = false;
-  bool compute_kappa_S = false;
-  bool compute_gev     = false;
-
-  bool        write_M           = false;
-  bool        write_S           = false;
-  std::string file_prefix       = "";
-  bool        write_binary_file = true;
-  bool        rescale_matrix    = false;
+  bool         compute_kappa_M   = false;
+  bool         compute_kappa_S   = false;
+  bool         compute_gev       = false;
+  unsigned int ghost             = 1;
+  bool         write_M           = false;
+  bool         write_S           = false;
+  std::string  file_prefix       = "";
+  bool         write_binary_file = true;
+  bool         rescale_matrix    = false;
 };
 
 
@@ -161,7 +161,12 @@ parse_parameters(int              argc,
     {
       std::string label(argv[i]);
 
-      if (label == "--disable_ghost_penalty")
+      if (label == "--scale")
+        {
+          scale = std::atof(argv[i + 1]);
+          i += 2;
+        }
+      else if (label == "--disable_ghost_penalty")
         {
           scale = 0.0;
           i += 1;
@@ -230,6 +235,11 @@ parse_parameters(int              argc,
           align = true;
           i += 1;
         }
+      else if (label == "--ghost")
+        {
+          my_params.ghost = std::atoi(argv[i + 1]);
+          i += 2;
+        }
       else if (label == "--rescale_matrix")
         {
           my_params.rescale_matrix = true;
@@ -290,10 +300,28 @@ parse_parameters(int              argc,
   params.function_rhs           = {};
 
   // level set field
+  const auto make_level_set =
+    [radius](const unsigned int domain_idx) -> std::shared_ptr<Function<dim>> {
+    return std::make_shared<ScalarFunctionFromFunctionObject<dim>>(
+      [domain_idx, radius](const auto &p) -> double {
+        switch (domain_idx)
+          {
+            case 0:
+              // return std::abs(p[0]) - radius;
+              return p[0] - radius;
+            case 1:
+              return -p[0];
+            default:
+              AssertThrow(false, ExcNotImplemented());
+              return 0.0;
+          }
+      });
+  };
   params.level_set_fe_degree = params.fe_degree;
-  params.level_set_function =
-    std::make_shared<Functions::SignedDistance::Sphere<dim>>(Point<dim>(),
-                                                             radius);
+  // params.level_set_function =
+  //   std::make_shared<Functions::SignedDistance::Sphere<dim>>(Point<dim>(),
+  //                                                            radius);
+  params.level_set_function = make_level_set(0);
 }
 
 
@@ -311,14 +339,40 @@ main(int argc, char **argv)
 
   parse_parameters(argc, argv, params, my_params);
 
-  Discretization<dim, Number>          discretization;
-  MassMatrixOperator<dim, Number>      mass_matrix_operator(discretization);
+  Discretization<dim, Number> discretization;
+  // MassMatrixOperator<dim, Number>      mass_matrix_operator(discretization);
+  MassMatrixOperator<dim, Number> mass_matrix_operator(
+    discretization, NonMatching::LocationToLevelSet::inside, my_params.ghost);
   StiffnessMatrixOperator<dim, Number> stiffness_matrix_operator(
     discretization);
 
   discretization.reinit(params);
   mass_matrix_operator.reinit(params);
   stiffness_matrix_operator.reinit(params);
+
+  std::ofstream out("mass_matrix.txt");
+  // for (unsigned int domain_idx = 0; domain_idx < mass_matrix.size();
+  //     ++domain_idx)
+  //   {
+  // out << "=============================\n";
+  // out << "Mass matrix for domain_i = " << domain_idx << "\n";
+  // out << "=============================\n";
+
+  const auto &M = mass_matrix_operator.get_sparse_matrix();
+
+  for (unsigned int i = 0; i < M.m(); ++i)
+    {
+      for (unsigned int j = 0; j < M.n(); ++j)
+        {
+          out << M.el(i, j) << " ";
+        }
+      out << "\n";
+    }
+
+  out << "\n";
+  // }
+  out.close();
+
 
   if (my_params.compute_kappa_M)
     compute_condition_number(mass_matrix_operator.get_sparse_matrix(),

@@ -37,6 +37,7 @@ public:
     const double       geometry_left       = params.geometry_left;
     const double       geometry_right      = params.geometry_right;
     const auto         level_set_function  = params.level_set_function;
+    // level_set_function  = params.level_set_function;
 
     const MPI_Comm comm = MPI_COMM_WORLD;
 
@@ -96,6 +97,67 @@ public:
     level_set.update_ghost_values();
     mesh_classifier->reclassify();
 
+    const std::vector<Point<dim>> &all_vertices = tria.get_vertices();
+    std::vector<bool>              inside(all_vertices.size());
+    for (unsigned int k = 0; k < all_vertices.size(); ++k)
+      inside[k] = (level_set_function->value(all_vertices[k]) <= 0.0);
+
+    unsigned int left  = numbers::invalid_unsigned_int;
+    unsigned int right = numbers::invalid_unsigned_int;
+    for (unsigned int k = 0; k < all_vertices.size(); ++k)
+      if (inside[k])
+        {
+          if (left == numbers::invalid_unsigned_int)
+            left = k;
+          right = k;
+        }
+
+    const unsigned int n_nodes = static_cast<unsigned int>(all_vertices.size());
+    if (level_set_function->value(all_vertices[left]) < 0 && left > 0)
+      {
+        left -= 1;
+      }
+
+    if (level_set_function->value(all_vertices[right]) < 0 &&
+        right < n_nodes - 1)
+      {
+        right += 1;
+      }
+
+    const unsigned int n_ghost_left  = fe_degree / 2;
+    const unsigned int n_ghost_right = (fe_degree - 1) / 2;
+
+    // left  = std::max(left, n_ghost_left);
+    // right = std::min(right, n_nodes - 1 - n_ghost_right);
+
+    for (unsigned int g = 1; g <= n_ghost_left; ++g)
+      {
+        std::vector<double> weights(fe_degree + 1, 1.0);
+
+        for (unsigned int i = 0; i <= fe_degree; ++i)
+          for (unsigned int j = 0; j <= fe_degree; ++j)
+            if (i != j)
+              weights[i] *=
+                (-static_cast<double>(g) - j) / (static_cast<double>(i) - j);
+
+        if (left >= g)
+          {
+            constraints.add_line(left - g);
+            for (unsigned int i = 0; i <= fe_degree; ++i)
+              constraints.add_entry(left - g, left + i, weights[i]);
+          }
+
+        if (g <= n_ghost_right)
+          {
+            if (right + g <= n_nodes - 1)
+              {
+                constraints.add_line(right + g);
+                for (unsigned int i = 0; i <= fe_degree; ++i)
+                  constraints.add_entry(right + g, right - i, weights[i]);
+              }
+          }
+      }
+
     constraints.close();
 
     quadrature_1D   = QGauss<1>(fe_degree + 1);
@@ -123,6 +185,12 @@ public:
   get_fe_degree() const
   {
     return system->get_fe_degree();
+  }
+
+  const DoFHandler<dim> &
+  get_dof_handler() const
+  {
+    return system->get_dof_handler();
   }
 
   const hp::MappingCollection<dim> &
@@ -173,6 +241,12 @@ public:
     return *mesh_classifier;
   }
 
+  const Function<dim> &
+  get_level_set_function() const
+  {
+    return *level_set_function;
+  }
+
   double
   get_dx() const
   {
@@ -191,6 +265,6 @@ private:
   DoFHandler<dim>                                   level_set_dof_handler;
   VectorType                                        level_set;
   std::shared_ptr<NonMatching::MeshClassifier<dim>> mesh_classifier;
-
-  double dx;
+  std::shared_ptr<Function<dim>>                    level_set_function;
+  double                                            dx;
 };
