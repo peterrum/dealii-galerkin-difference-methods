@@ -40,7 +40,7 @@ public:
     return sparse_matrix;
   }
 
-  bool 
+  bool
   ghost_cell(const auto &cell) const
   {
     hp::FECollection<dim> fe_collection(discretization.get_fe());
@@ -56,7 +56,7 @@ public:
     region_update_flags.surface = update_values | update_gradients |
                                   update_JxW_values | update_quadrature_points |
                                   update_normal_vectors;
-    
+
     NonMatching::FEValues<dim> non_matching_fe_values(
       discretization.get_mapping(),
       fe_collection,
@@ -72,9 +72,9 @@ public:
                                   numbers::invalid_unsigned_int,
                                   0);
 
-    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();   
+    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();
     double      inside_measure = 0.0;
-    
+
     if (fe_values)
       {
         for (const unsigned int q : fe_values->quadrature_point_indices())
@@ -86,7 +86,7 @@ public:
     return inside_measure > cell->measure() * 1e-14;
   }
 
-  bool 
+  bool
   cell_is_inside(const auto &cell) const
   {
     hp::FECollection<dim> fe_collection(discretization.get_fe());
@@ -102,7 +102,7 @@ public:
     region_update_flags.surface = update_values | update_gradients |
                                   update_JxW_values | update_quadrature_points |
                                   update_normal_vectors;
-    
+
     NonMatching::FEValues<dim> non_matching_fe_values(
       discretization.get_mapping(),
       fe_collection,
@@ -118,9 +118,9 @@ public:
                                   numbers::invalid_unsigned_int,
                                   0);
 
-    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();   
+    const auto &fe_values      = non_matching_fe_values.get_inside_fe_values();
     double      inside_measure = 0.0;
-    
+
     if (fe_values)
       {
         for (const unsigned int q : fe_values->quadrature_point_indices())
@@ -132,7 +132,6 @@ public:
     return (cell->measure() - inside_measure) < cell->measure() * 1e-14;
   }
 
-  
   void
   compute_rhs_internal(VectorType                           &vec_rhs,
                        const VectorType                     &solution,
@@ -186,7 +185,7 @@ public:
     //       neighbor_location != inverse_location)
     //     return true;
 
-      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected 
+      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected
       // &&
       //     cell_location != inverse_location)
       //   return true;
@@ -194,7 +193,7 @@ public:
     //   return false;
     // };
     const auto face_has_ghost_penalty = [&](const auto        &cell,
-                                        const unsigned int face_index) {
+                                            const unsigned int face_index) {
       if (cell->at_boundary(face_index))
         return false;
 
@@ -207,10 +206,10 @@ public:
         mesh_classifier.location_to_level_set(neighbor);
 
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-          neighbor_location != inverse_location && ghost_cell(cell) && 
+          neighbor_location != inverse_location && ghost_cell(cell) &&
           ghost_cell(neighbor))
         {
-          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -218,13 +217,13 @@ public:
             {
               return true;
             }
-        } 
+        }
 
       if (neighbor_location == NonMatching::LocationToLevelSet::intersected &&
-          cell_location != inverse_location && ghost_cell(cell) && 
+          cell_location != inverse_location && ghost_cell(cell) &&
           ghost_cell(neighbor))
         {
-          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -232,7 +231,7 @@ public:
             {
               return true;
             }
-        } 
+        }
 
       return false;
     };
@@ -771,18 +770,18 @@ private:
     //     mesh_classifier.location_to_level_set(cell->neighbor(face_index));
 
     //   if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-    //       neighbor_location != inverse_location)
+    //       neighbor_location != NonMatching::LocationToLevelSet::outside)
     //     return true;
 
-      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected 
+      // if (neighbor_location == NonMatching::LocationToLevelSet::intersected
       // &&
-      //     cell_location != inverse_location)
+      //     cell_location != NonMatching::LocationToLevelSet::outside)
       //   return true;
 
     //   return false;
     // };
     const auto face_has_ghost_penalty = [&](const auto        &cell,
-                                        const unsigned int face_index) {
+                                            const unsigned int face_index) {
       if (cell->at_boundary(face_index))
         return false;
 
@@ -795,10 +794,10 @@ private:
         mesh_classifier.location_to_level_set(neighbor);
 
       if (cell_location == NonMatching::LocationToLevelSet::intersected &&
-          neighbor_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) && 
+          neighbor_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) &&
           ghost_cell(neighbor))
         {
-          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -806,13 +805,13 @@ private:
             {
               return true;
             }
-        } 
+        }
 
       if (neighbor_location == NonMatching::LocationToLevelSet::intersected &&
-          cell_location != NonMatching::LocationToLevelSet::outside && ghost_cell(cell) && 
-          ghost_cell(neighbor))
+          cell_location != NonMatching::LocationToLevelSet::outside &&
+          ghost_cell(cell) && ghost_cell(neighbor))
         {
-          if(cell_is_inside(cell) && cell_is_inside(neighbor))
+          if (cell_is_inside(cell) && cell_is_inside(neighbor))
             {
               return false;
             }
@@ -820,7 +819,7 @@ private:
             {
               return true;
             }
-        } 
+        }
 
       return false;
     };
@@ -845,21 +844,21 @@ private:
       hp::QCollection<dim - 1>(face_quadrature),
       update_gradients | update_JxW_values | update_normal_vectors);
 
-    std::vector<bool> dof_has_support(discretization.get_dof_handler().n_dofs(), 
+    std::vector<bool> dof_has_support(discretization.get_dof_handler().n_dofs(),
                                       false);
     std::vector<types::global_dof_index> dof_indices;
 
     for (const auto &cell : system.locally_active_cell_iterators())
       if (cell->is_locally_owned() &&
           (mesh_classifier.location_to_level_set(cell->dealii_iterator()) !=
-            NonMatching::LocationToLevelSet::outside) &&
-           ghost_cell(cell->dealii_iterator()))
+           NonMatching::LocationToLevelSet::outside) &&
+          ghost_cell(cell->dealii_iterator()))
         {
           std::vector<types::global_dof_index> tmp(
             fe[cell->active_fe_index()].n_dofs_per_cell());
 
           cell->get_dof_indices(tmp);
-          
+
           for (const auto d : tmp)
             dof_has_support[d] = true;
         }
@@ -959,7 +958,6 @@ private:
                   numbers::invalid_unsigned_int,
                   cell->active_fe_index(),
                   cell->neighbor(f)->active_fe_index());
-                  
 
                 const unsigned int n_interface_dofs =
                   fe_interface_values.n_current_interface_dofs();
@@ -978,11 +976,11 @@ private:
                     const Tensor<1, dim> normal = fe_interface_values.normal(q);
                     for (unsigned int i = 0; i < n_interface_dofs; ++i)
                       {
-                        if (!keep[i]) 
+                        if (!keep[i])
                           continue;
                         for (unsigned int j = 0; j < n_interface_dofs; ++j)
                           {
-                            if (!keep[j]) 
+                            if (!keep[j])
                               continue;
                             // clang-format off
                             // γ_A j(v, u) / h^2 with j(v, u)= ∑ h^3 <∂v/∂n, ∂u/∂n>
