@@ -293,9 +293,9 @@ private:
       // level of the face = min of the layers of the adjacent cells
       // if (ghost_cell(cell) && ghost_cell(neighbor))
       // {
-        // const unsigned int layer_cell     =
-        // cell_layer[cell->active_cell_index()]; const unsigned int
-        // layer_neighbor = cell_layer[neighbor->active_cell_index()];
+      //  const unsigned int layer_cell     =
+      //  cell_layer[cell->active_cell_index()]; const unsigned int
+      //  layer_neighbor = cell_layer[neighbor->active_cell_index()];
 
       // return std::min(layer_cell, layer_neighbor) < n_layers;}
 
