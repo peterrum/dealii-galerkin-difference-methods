@@ -9,11 +9,26 @@
 
 using namespace dealii;
 
+void
+print(const Vector<double> &vec, const unsigned int n)
+{
+  std::cout << std::scientific << std::setprecision(3);
+
+  for (unsigned int j = n; j-- > 0;)
+    {
+      for (unsigned int i = 0; i < n; ++i)
+        std::cout << std::setw(11) << vec[j * n + i] << " ";
+
+      std::cout << std::endl;
+    }
+  std::cout << std::endl;
+}
+
 int
 main()
 {
   const unsigned int dim            = 2;
-  const unsigned int n_subdivisions = 2; // of one quadrant of a hypercube
+  const unsigned int n_subdivisions = 4; // of one quadrant of a hypercube
   const unsigned int fe_degree      = 1;
   const unsigned int fe_degree_ext  = 2;
   const unsigned int n_ghost_layers = 2;
@@ -84,18 +99,12 @@ main()
 
   for (unsigned int i = 0; i < (2 * n_subdivisions) + 1; ++i)
     for (unsigned int j = 0; j < (2 * n_subdivisions) + 1; ++j)
-      vec[i + ((2 * n_subdivisions) + 1) * j] = i + j;
+      if (i + j <= 3 * n_subdivisions + n_ghost_layers)
+        vec[i + ((2 * n_subdivisions) + 1) * j] = i * j * j;
 
-  vec.print(std::cout);
-  std::cout << std::endl;
-
+  print(vec, (2 * n_subdivisions) + 1);
   constraints.set_zero(vec);
-
-  vec.print(std::cout);
-  std::cout << std::endl;
-
+  print(vec, (2 * n_subdivisions) + 1);
   constraints.distribute(vec);
-
-  vec.print(std::cout);
-  std::cout << std::endl;
+  print(vec, (2 * n_subdivisions) + 1);
 }
