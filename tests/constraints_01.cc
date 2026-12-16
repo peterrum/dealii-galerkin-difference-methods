@@ -43,10 +43,16 @@ main()
           constraints.add_line(dof_to_be_constrained);
           constraints.add_entry(dof_to_be_constrained,
                                 (i - 1) + ((2 * n_subdivisions) + 1) * j,
-                                0.5);
+                                +2.0 * 0.5);
+          constraints.add_entry(dof_to_be_constrained,
+                                (i - 2) + ((2 * n_subdivisions) + 1) * j,
+                                -1.0 * 0.5);
           constraints.add_entry(dof_to_be_constrained,
                                 i + ((2 * n_subdivisions) + 1) * (j - 1),
-                                0.5);
+                                +2.0 * 0.5);
+          constraints.add_entry(dof_to_be_constrained,
+                                i + ((2 * n_subdivisions) + 1) * (j - 2),
+                                -1.0 * 0.5);
         }
     }
 
@@ -58,11 +64,16 @@ main()
   // test
   Vector<double> vec(dof_handler.n_dofs());
   vec = 1;
+  vec.print(std::cout);
+  std::cout << std::endl;
+
   constraints.set_zero(vec);
 
   vec.print(std::cout);
+  std::cout << std::endl;
 
   constraints.distribute(vec);
 
   vec.print(std::cout);
+  std::cout << std::endl;
 }
