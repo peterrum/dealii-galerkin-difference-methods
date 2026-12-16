@@ -13,13 +13,13 @@ int
 main()
 {
   const unsigned int dim            = 2;
-  const unsigned int n_subdivisions = 20;
+  const unsigned int n_subdivisions = 2;
   const unsigned int fe_degree      = 1;
 
   FE_Q<dim> fe(fe_degree);
 
   Triangulation<dim> tria;
-  GridGenerator::subdivided_hyper_cube(tria, n_subdivisions);
+  GridGenerator::subdivided_hyper_cube(tria, 2 * n_subdivisions);
 
   DoFHandler<dim> dof_handler(tria);
   dof_handler.distribute_dofs(fe);
@@ -30,14 +30,28 @@ main()
   AffineConstraints<double> constraints;
 
   // add dummy constraints
-  const unsigned int dof_to_be_constrained = 2 + (n_subdivisions + 1) * 3;
-  constraints.add_line(dof_to_be_constrained);
-  constraints.add_entry(dof_to_be_constrained,
-                        1 + (n_subdivisions + 1) * 3,
-                        0.5);
-  constraints.add_entry(dof_to_be_constrained,
-                        2 + (n_subdivisions + 1) * 2,
-                        0.5);
+  for (unsigned int g = 0; g < 2; ++g)
+    {
+      for (unsigned int c = g; c < n_subdivisions; ++c)
+        {
+          const unsigned int i = n_subdivisions + 1 + c;
+          const unsigned int j = n_subdivisions + (n_subdivisions - (c - g));
+
+          const unsigned int dof_to_be_constrained =
+            i + ((2 * n_subdivisions) + 1) * j;
+
+          std::cout << g << " " << c << " " << i << " " << j << " "
+                    << dof_to_be_constrained << std::endl;
+
+          constraints.add_line(dof_to_be_constrained);
+          constraints.add_entry(dof_to_be_constrained,
+                                (i - 1) + ((2 * n_subdivisions) + 1) * j,
+                                0.5);
+          constraints.add_entry(dof_to_be_constrained,
+                                i + ((2 * n_subdivisions) + 1) * (j - 1),
+                                0.5);
+        }
+    }
 
   constraints.close();
 
