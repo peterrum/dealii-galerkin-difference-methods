@@ -18,6 +18,9 @@ main()
   const unsigned int fe_degree_ext  = 2;
   const unsigned int n_ghost_layers = 2;
 
+  AssertThrow(fe_degree_ext <= n_subdivisions, ExcNotImplemented());
+  AssertThrow(n_ghost_layers <= n_subdivisions, ExcNotImplemented());
+
   FE_Q<dim> fe(fe_degree);
 
   Triangulation<dim> tria;
