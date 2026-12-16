@@ -13,8 +13,10 @@ int
 main()
 {
   const unsigned int dim            = 2;
-  const unsigned int n_subdivisions = 2;
+  const unsigned int n_subdivisions = 2; // of one quadrant of a hypercube
   const unsigned int fe_degree      = 1;
+  const unsigned int fe_degree_ext  = 2;
+  const unsigned int n_ghost_layers = 2;
 
   FE_Q<dim> fe(fe_degree);
 
@@ -27,10 +29,22 @@ main()
 
   // note: from here vertex indices and dof indices should match
 
+  // compute 1D extrapolation weights
+  std::vector<double> weights(fe_degree_ext + 1, 1.0);
+  for (unsigned int i = 0; i <= fe_degree_ext; ++i)
+    for (unsigned int j = 0; j <= fe_degree_ext; ++j)
+      if (i != j)
+        weights[i] *=
+          (-static_cast<double>(1.0) - j) / (static_cast<double>(i) - j);
+
+  for (const auto &w : weights)
+    std::cout << w << " ";
+  std::cout << std::endl << std::endl;
+
+  // create constraints
   AffineConstraints<double> constraints;
 
-  // add dummy constraints
-  for (unsigned int g = 0; g < 2; ++g)
+  for (unsigned int g = 0; g < n_ghost_layers; ++g)
     {
       for (unsigned int c = g; c < n_subdivisions; ++c)
         {
@@ -41,18 +55,18 @@ main()
             i + ((2 * n_subdivisions) + 1) * j;
 
           constraints.add_line(dof_to_be_constrained);
-          constraints.add_entry(dof_to_be_constrained,
-                                (i - 1) + ((2 * n_subdivisions) + 1) * j,
-                                +2.0 * 0.5);
-          constraints.add_entry(dof_to_be_constrained,
-                                (i - 2) + ((2 * n_subdivisions) + 1) * j,
-                                -1.0 * 0.5);
-          constraints.add_entry(dof_to_be_constrained,
-                                i + ((2 * n_subdivisions) + 1) * (j - 1),
-                                +2.0 * 0.5);
-          constraints.add_entry(dof_to_be_constrained,
-                                i + ((2 * n_subdivisions) + 1) * (j - 2),
-                                -1.0 * 0.5);
+
+          for (unsigned int c = 0; c <= fe_degree_ext; ++c)
+            constraints.add_entry(dof_to_be_constrained,
+                                  (i - (c + 1)) +
+                                    ((2 * n_subdivisions) + 1) * j,
+                                  weights[c] * 0.5);
+
+          for (unsigned int c = 0; c <= fe_degree_ext; ++c)
+            constraints.add_entry(dof_to_be_constrained,
+                                  i +
+                                    ((2 * n_subdivisions) + 1) * (j - (c + 1)),
+                                  weights[c] * 0.5);
         }
     }
 
@@ -60,10 +74,15 @@ main()
 
   // print constraints
   constraints.print(std::cout);
+  std::cout << std::endl;
 
   // test
   Vector<double> vec(dof_handler.n_dofs());
-  vec = 1;
+
+  for (unsigned int i = 0; i < (2 * n_subdivisions) + 1; ++i)
+    for (unsigned int j = 0; j < (2 * n_subdivisions) + 1; ++j)
+      vec[i + ((2 * n_subdivisions) + 1) * j] = i + j;
+
   vec.print(std::cout);
   std::cout << std::endl;
 
