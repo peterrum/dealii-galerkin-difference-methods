@@ -108,8 +108,8 @@ create_extrapolation_stencil(const std::vector<Point<dim>> &points,
 
   // std::cout << residual_squared << std::endl;
   //
-  // AssertThrow(std::sqrt(residual_squared) < 1e-10,
-  //             ExcMessage("Polynomial reproduction is not possible."));
+  AssertThrow(std::sqrt(residual_squared) < 1e-10,
+              ExcMessage("Polynomial reproduction is not possible."));
 }
 
 int
@@ -120,6 +120,7 @@ main()
   const unsigned int fe_degree      = 1;
   const unsigned int fe_degree_ext  = 2;
   const unsigned int n_ghost_layers = 2;
+  const bool         higher_dim_extrapolation = false;
 
   AssertThrow(fe_degree_ext <= n_subdivisions, ExcNotImplemented());
   AssertThrow(n_ghost_layers <= n_subdivisions, ExcNotImplemented());
@@ -136,16 +137,21 @@ main()
   // note: from here vertex indices and dof indices should match
 
   // compute 1D extrapolation weights
-  std::vector<double> weights(fe_degree_ext + 1, 1.0);
-  for (unsigned int i = 0; i <= fe_degree_ext; ++i)
-    for (unsigned int j = 0; j <= fe_degree_ext; ++j)
-      if (i != j)
-        weights[i] *=
-          (-static_cast<double>(1.0) - j) / (static_cast<double>(i) - j);
+  std::vector<double> weights;
 
-  for (const auto &w : weights)
-    std::cout << w << " ";
-  std::cout << std::endl << std::endl;
+  if (!higher_dim_extrapolation)
+    {
+      weights.resize(fe_degree_ext + 1, 1.0);
+      for (unsigned int i = 0; i <= fe_degree_ext; ++i)
+        for (unsigned int j = 0; j <= fe_degree_ext; ++j)
+          if (i != j)
+            weights[i] *=
+              (-static_cast<double>(1.0) - j) / (static_cast<double>(i) - j);
+
+      for (const auto &w : weights)
+        std::cout << w << " ";
+      std::cout << std::endl << std::endl;
+    }
 
   // create constraints
   AffineConstraints<double> constraints;
@@ -162,7 +168,7 @@ main()
 
           constraints.add_line(dof_to_be_constrained);
 
-          if (false)
+          if (!higher_dim_extrapolation)
             {
               for (unsigned int c = 0; c <= fe_degree_ext; ++c)
                 constraints.add_entry(dof_to_be_constrained,
@@ -199,8 +205,6 @@ main()
                               (i + ii) + ((2 * n_subdivisions) + 1) * (j + jj));
                           }
                   }
-
-              std::cout << indices.size() << std::endl;
 
               Point<dim> point(i, j);
 
