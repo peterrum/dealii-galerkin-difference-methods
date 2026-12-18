@@ -112,15 +112,14 @@ create_extrapolation_stencil(const std::vector<Point<dim>> &points,
               ExcMessage("Polynomial reproduction is not possible."));
 }
 
-int
-main()
+void
+test(const bool higher_dim_extrapolation)
 {
   const unsigned int dim            = 2;
   const unsigned int n_subdivisions = 4; // of one quadrant of a hypercube
   const unsigned int fe_degree      = 1;
   const unsigned int fe_degree_ext  = 2;
   const unsigned int n_ghost_layers = 2;
-  const bool         higher_dim_extrapolation = false;
 
   AssertThrow(fe_degree_ext <= n_subdivisions, ExcNotImplemented());
   AssertThrow(n_ghost_layers <= n_subdivisions, ExcNotImplemented());
@@ -240,4 +239,11 @@ main()
   print(vec, (2 * n_subdivisions) + 1);
   constraints.distribute(vec);
   print(vec, (2 * n_subdivisions) + 1);
+}
+
+int
+main()
+{
+  test(false);
+  test(true);
 }
