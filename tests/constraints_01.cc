@@ -187,11 +187,11 @@ test(const bool higher_dim_extrapolation)
               std::vector<Point<dim>>              points;
               std::vector<double>                  weights;
 
-              for (int jj = -static_cast<int>(fe_degree_ext);
-                   jj <= static_cast<int>(fe_degree_ext);
+              for (int jj = -static_cast<int>(fe_degree_ext + 1);
+                   jj <= static_cast<int>(fe_degree_ext + 1);
                    ++jj)
-                for (int ii = -static_cast<int>(fe_degree_ext);
-                     ii <= static_cast<int>(fe_degree_ext);
+                for (int ii = -static_cast<int>(fe_degree_ext + 1);
+                     ii <= static_cast<int>(fe_degree_ext + 1);
                      ++ii)
                   {
                     if (!(ii == 0 && jj == 0))
